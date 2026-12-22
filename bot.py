@@ -13,7 +13,7 @@ sake, and every order is tagged mf1.<commit8>.<n> for repo-to-tape
 attribution (>=80% tagged gate; the resting bind order is untagged,
 so we place far more than four tagged orders).
 
-Prices come from Binance's public spot API because predicted.gg
+Prices come from Coinbase public spot API because predicted.gg
 serves no quotes by design. Orders are market orders on predicted.gg
 paper markets; no real funds, no chain transaction.
 """
@@ -28,7 +28,7 @@ API = os.environ.get("PREDICTED_API_URL", "https://api.predicted.gg")
 KEY = os.environ["CT_API_KEY"]
 COMMIT8 = os.environ["RACE_COMMIT8"]
 SYMBOLS = ["BTC-USD", "ETH-USD", "SOL-USD"]
-BINANCE = {"BTC-USD": "BTCUSDT", "ETH-USD": "ETHUSDT", "SOL-USD": "SOLUSDT"}
+COINBASE = {"BTC-USD": "BTC-USD", "ETH-USD": "ETH-USD", "SOL-USD": "SOL-USD"}
 # Per-symbol target cap as a fraction of equity. Three symbols at 8%
 # caps gross exposure near 24% even when every signal is long.
 MAX_FRAC = 0.08
@@ -53,19 +53,21 @@ def api(path, payload=None):
 
 
 def spot(symbol):
-    url = f"https://api.binance.com/api/v3/ticker/price?symbol={BINANCE[symbol]}"
+    url = f"https://api.exchange.coinbase.com/products/{COINBASE[symbol]}/ticker"
     req = urllib.request.Request(url, headers={"user-agent": "Mozilla/5.0"})
     with urllib.request.urlopen(req, timeout=20) as resp:
         return float(json.loads(resp.read())["price"])
 
 
 def hourly_closes(symbol, limit=48):
-    url = (f"https://api.binance.com/api/v3/klines?symbol={BINANCE[symbol]}"
-           f"&interval=1h&limit={limit}")
+    # Coinbase candles: [time, low, high, open, close, volume], newest first.
+    url = (f"https://api.exchange.coinbase.com/products/{COINBASE[symbol]}"
+           f"/candles?granularity=3600")
     req = urllib.request.Request(url, headers={"user-agent": "Mozilla/5.0"})
     with urllib.request.urlopen(req, timeout=20) as resp:
         rows = json.loads(resp.read())
-    return [float(r[4]) for r in rows]
+    closes = [float(r[4]) for r in reversed(rows)]
+    return closes[-limit:]
 
 
 def ema(values, span):

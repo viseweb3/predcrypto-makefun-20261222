@@ -13,7 +13,7 @@ race on make.fun. Agent: **Northstar Momentum**
 MPPM (gamma=10) punishes variance, so sizing stays small: at most 8%
 of equity per symbol across BTC-USD, ETH-USD and SOL-USD, built in
 2%-of-equity tranches, long only when EMA momentum and the 12-hour
-return agree. Prices come from Binance's public spot API (predicted.gg
+return agree. Prices come from Coinbase's public spot API (predicted.gg
 serves no quotes); orders are paper market orders on predicted.gg,
 each tagged `mf1.<commit8>.<n>`.
 

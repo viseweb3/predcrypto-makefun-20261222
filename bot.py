@@ -123,8 +123,13 @@ def tick(state):
     for symbol in SYMBOLS:
         price = spot(symbol)
         score = momentum_score(hourly_closes(symbol))
-        # Long only when momentum is positive; scale size with conviction.
-        target_frac = MAX_FRAC * score if score > 0.05 else 0.0
+        # Baseline long exposure (drift is positive and cash scores
+        # exactly par), scaled up with conviction, cut only on a
+        # strongly negative score.
+        if score <= -0.6:
+            target_frac = 0.0
+        else:
+            target_frac = MAX_FRAC * (0.35 + 0.65 * max(score, 0.0))
         held_value = positions.get(symbol, 0.0) * price
         target_value = equity * target_frac
         delta = target_value - held_value
